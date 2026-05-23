@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIGSEARCH</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Inter',sans-serif;
+}
+
+body{
+background:
+radial-gradient(circle at top left,#2563eb33,transparent 30%),
+radial-gradient(circle at bottom right,#7c3aed33,transparent 30%),
+#030712;
+color:white;
+min-height:100vh;
+padding:24px;
+overflow-x:hidden;
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+}
+
+.header{
+text-align:center;
+margin-top:30px;
+margin-bottom:30px;
+}
+
+.logo{
+font-size:72px;
+font-weight:800;
+letter-spacing:2px;
+background:linear-gradient(90deg,#60a5fa,#a855f7,#22c55e);
+-webkit-background-clip:text;
+-webkit-text-fill-color:transparent;
+}
+
+.subtitle{
+margin-top:10px;
+opacity:.65;
+font-size:17px;
+}
+
+.search-box{
+display:flex;
+gap:15px;
+background:rgba(255,255,255,.05);
+border:1px solid rgba(255,255,255,.08);
+backdrop-filter:blur(18px);
+padding:18px;
+border-radius:30px;
+box-shadow:0 0 40px rgba(0,0,0,.35);
+}
+
+input{
+flex:1;
+background:#0f172a;
+border:1px solid rgba(255,255,255,.08);
+padding:18px;
+border-radius:18px;
+color:white;
+outline:none;
+font-size:16px;
+transition:.2s;
+}
+
+input:focus{
+border-color:#60a5fa;
+box-shadow:0 0 20px rgba(96,165,250,.25);
+}
+
+button{
+border:none;
+padding:18px 24px;
+border-radius:18px;
+cursor:pointer;
+font-weight:700;
+font-size:15px;
+transition:.2s;
+color:white;
+}
+
+button:hover{
+transform:translateY(-2px) scale(1.02);
+}
+
+.search-btn{
+background:linear-gradient(135deg,#2563eb,#7c3aed);
+box-shadow:0 10px 25px rgba(37,99,235,.35);
+}
+
+.topbar{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-top:30px;
+margin-bottom:20px;
+flex-wrap:wrap;
+gap:10px;
+}
+
+.info{
+opacity:.7;
+}
+
+.results{
+display:grid;
+gap:22px;
+}
+
+.card{
+background:rgba(255,255,255,.05);
+border:1px solid rgba(255,255,255,.08);
+backdrop-filter:blur(16px);
+padding:24px;
+border-radius:28px;
+position:relative;
+overflow:hidden;
+animation:show .25s ease;
+box-shadow:0 10px 30px rgba(0,0,0,.3);
+}
+
+.card::before{
+content:"";
+position:absolute;
+top:0;
+left:0;
+width:100%;
+height:4px;
+background:linear-gradient(90deg,#60a5fa,#a855f7,#22c55e);
+}
+
+@keyframes show{
+from{
+opacity:0;
+transform:translateY(15px);
+}
+to{
+opacity:1;
+transform:translateY(0);
+}
+}
+
+.item{
+padding:11px 0;
+border-bottom:1px solid rgba(255,255,255,.05);
+word-break:break-word;
+line-height:1.5;
+}
+
+.item:last-child{
+border:none;
+}
+
+.label{
+font-weight:700;
+color:#93c5fd;
+margin-right:5px;
+}
+
+.loader{
+display:none;
+margin:50px auto;
+width:65px;
+height:65px;
+border-radius:50%;
+border:6px solid rgba(255,255,255,.08);
+border-top:6px solid #60a5fa;
+animation:spin 1s linear infinite;
+}
+
+@keyframes spin{
+100%{
+transform:rotate(360deg);
+}
+}
+
+.downloads{
+display:flex;
+gap:15px;
+margin-top:25px;
+flex-wrap:wrap;
+}
+
+.downloads button:nth-child(1){
+background:linear-gradient(135deg,#16a34a,#22c55e);
+}
+
+.downloads button:nth-child(2){
+background:linear-gradient(135deg,#ea580c,#f97316);
+}
+
+.footer{
+margin-top:50px;
+text-align:center;
+opacity:.45;
+font-size:14px;
+}
+
+@media(max-width:750px){
+
+.logo{
+font-size:46px;
+}
+
+.search-box{
+flex-direction:column;
+}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+<div class="logo">BIGSEARCH</div>
+
+<div class="subtitle">
+Ultra Search Interface
+</div>
+</div>
+
+<div class="search-box">
+
+<input
+id="query"
+placeholder="Введите номер, email, username, ФИО..."
+>
+
+<button
+class="search-btn"
+onclick="searchData()"
+>
+🔍 Поиск
+</button>
+
+</div>
+
+<div class="loader" id="loader"></div>
+
+<div id="content"></div>
+
+<div class="footer">
+BIGSEARCH © 2026
+</div>
+
+</div>
+
+<script>
+
+// ВСТАВЬ СВОЙ BACKEND URL
+const API_URL = "http://YOUR-IP:5000/search?q=";
+
+let currentResults = [];
+
+async function searchData(){
+
+const query = document
+.getElementById("query")
+.value
+.trim();
+
+if(query.length < 2){
+alert("Введите запрос");
+return;
+}
+
+document.getElementById("loader")
+.style.display = "block";
+
+document.getElementById("content")
+.innerHTML = "";
+
+try{
+
+const response = await fetch(
+API_URL + encodeURIComponent(query)
+);
+
+const raw = await response.json();
+
+document.getElementById("loader")
+.style.display = "none";
+
+const results = raw.results || raw || [];
+
+currentResults = results;
+
+if(results.length === 0){
+
+document.getElementById("content")
+.innerHTML = `
+<div class="card">
+❌ Ничего не найдено
+</div>
+`;
+
+return;
+}
+
+let html = `
+<div class="topbar">
+<div style="font-size:24px;font-weight:700;">
+📂 Результаты поиска
+</div>
+
+<div class="info">
+Найдено: ${results.length}
+</div>
+</div>
+
+<div class="results">
+`;
+
+results.slice(0,50).forEach(item=>{
+
+html += `<div class="card">`;
+
+for(const key in item){
+
+const value = item[key];
+
+if(
+value === null ||
+value === "" ||
+typeof value === "object"
+){
+continue;
+}
+
+html += `
+<div class="item">
+<span class="label">${key}:</span>
+${value}
+</div>
+`;
+}
+
+html += `</div>`;
+});
+
+html += `
+</div>
+
+<div class="downloads">
+
+<button onclick="downloadHTML()">
+📥 Скачать HTML
+</button>
+
+<button onclick="downloadJSON()">
+📦 Скачать JSON
+</button>
+
+</div>
+`;
+
+document.getElementById("content")
+.innerHTML = html;
+
+}catch(e){
+
+document.getElementById("loader")
+.style.display = "none";
+
+document.getElementById("content")
+.innerHTML = `
+<div class="card">
+❌ Ошибка backend/API
+</div>
+`;
+}
+}
+
+function downloadHTML(){
+
+const blob = new Blob(
+[document.documentElement.outerHTML],
+{type:"text/html"}
+);
+
+const a = document.createElement("a");
+
+a.href = URL.createObjectURL(blob);
+
+a.download = "BIGSEARCH.html";
+
+a.click();
+}
+
+function downloadJSON(){
+
+const blob = new Blob(
+[JSON.stringify(currentResults,null,2)],
+{type:"application/json"}
+);
+
+const a = document.createElement("a");
+
+a.href = URL.createObjectURL(blob);
+
+a.download = "BIGSEARCH.json";
+
+a.click();
+}
+
+</script>
+
+</body>
+</html>
